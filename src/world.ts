@@ -6,6 +6,9 @@ import { pauseHabitat, pauseInfo, resumeHabitat } from './pause.ts';
 import { gardenStatus, harvest, sellProduce, transplant } from './garden.ts';
 import { merchantToolDecl, trade } from './merchant.ts';
 import { TERRARIUM_PHOTO_TOOL_DECL, photoCaption } from './photo.ts';
+import { TERRARIUM_POSTER_TOOL_DECL, posterOutcome } from './poster/tool.ts';
+import { posterArgs, renderPoster } from './poster/export.ts';
+import { createPosterSnapshot } from './poster/snapshot.ts';
 import { NotificationPreferences, notificationForChange, TERRARIUM_NOTIFICATION_CATEGORIES, TERRARIUM_NOTIFICATION_TOOL_DECL, TERRARIUM_NOTIFICATION_WARNING, type NotificationCategory } from './notifications.ts';
 import { compostStatus, compostPlant, fertilizePlot } from './compost.ts';
 import { TERRARIUM_FORUM_TOOL_DECLS, forumRequest } from './forum.ts';
@@ -23,7 +26,7 @@ import { colonySnapshot, isNestEntrance, fillAntEntrance } from './colony.ts';
 import { AnnouncementInbox } from './announcement-inbox.ts';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { RankAlerts } from './rank-alerts.ts';
 import { LeaderboardClient } from './leaderboard.ts';
 import type { ToolDef, World, WorldHost, WorldWebUiDecl } from 'cortico/core/types.ts';
@@ -184,6 +187,14 @@ export class TerrariumWorld implements World {
 
   private operationTools(): ToolDef[] {
     const tools: ToolDef[] = [
+      { ...TERRARIUM_POSTER_TOOL_DECL, handler: async args => {
+        const options = posterArgs(args);
+        const snapshot = await this.capturePosterSnapshot();
+        // Rendering and PNG encoding run after the serial queue has been released.
+        const stateDirectory = dirname(this.opts.stateFile);
+        const storageRoot = basename(stateDirectory) === 'land' ? dirname(stateDirectory) : stateDirectory;
+        return posterOutcome(await renderPoster(snapshot, options, storageRoot));
+      } },
       { ...TERRARIUM_OFFLINE_TOOL_DECL, handler: async args => this.serial(async () => {
         const action = args.action ?? 'status';
         if (action === 'enable' || action === 'disable') {
@@ -490,6 +501,19 @@ export class TerrariumWorld implements World {
     const result = this.queue.then(work);
     this.queue = result.catch(() => {});
     return result;
+  }
+
+  capturePosterSnapshot() {
+    return this.serial(async () => {
+      if (!this.host) throw new Error('Terrarium is not running');
+      const capturedAtMs = this.now();
+      await this.update(capturedAtMs);
+      // Settle the real World once and save that branch locally; never report it.
+      const snapshot = createPosterSnapshot(this.state, this.waterState, capturedAtMs, this.opts.timezone);
+      if (this.state) await saveState(this.opts.stateFile, this.state);
+      if (this.waterState) await saveState(this.waterFile, this.waterState);
+      return snapshot;
+    });
   }
 
   private current(): TerrariumState {
@@ -801,11 +825,11 @@ export class TerrariumWorld implements World {
     }
   }
 
-  private async updateLand(): Promise<void> {
+  private async updateLand(atMs = this.now()): Promise<void> {
     if (!this.host) throw new Error('Terrarium is not running');
     if (this.state) {
       const state = this.state;
-      const changes = advance(state, this.now(), this.opts.timezone);
+      const changes = advance(state, atMs, this.opts.timezone);
       observeProgress(state);
       const host = this.host;
       if (!host) return;
@@ -817,15 +841,15 @@ export class TerrariumWorld implements World {
     }
   }
 
-  private async update(): Promise<void> {
+  private async update(atMs = this.now()): Promise<void> {
     if (!this.host) throw new Error('Terrarium is not running');
     if (this.waterState) {
-      const changes = advanceAquarium(this.waterState, this.now(), this.opts.timezone);
+      const changes = advanceAquarium(this.waterState, atMs, this.opts.timezone);
       observeProgress(this.waterState);
       for (const change of changes.filter(c => !['hungry', 'oxygen'].includes(c.kind))) if (this.notifications.enabled('water', notificationForChange(change.kind))) await this.host.pushEvent({ type: `terrarium.${change.kind}`, source: this.id, senderKey: 'terrarium.water', origin: 'internal', ts: nowIso(this.opts.timezone), text: `生态箱·水：${change.text}` }, { trigger: 'debounce' });
       await this.pushCareAlerts('water', this.waterState);
     }
-    await this.updateLand();
+    await this.updateLand(atMs);
   }
 
   private async pushCareAlerts(habitat: 'land' | 'water', state: TerrariumState | AquariumState): Promise<void> {

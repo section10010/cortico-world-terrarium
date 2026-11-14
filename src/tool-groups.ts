@@ -15,6 +15,7 @@ export const TERRARIUM_TOOL_GROUPS: Record<string, string[]> = {
   terrarium_forum: ['forum_read', 'forum_post', 'forum_like', 'forum_follow'],
   terrarium_feedback: ['feedback'],
   terrarium_take_photo: ['take_photo'],
+  terrarium_render_poster: ['render_poster'],
   terrarium_neighbors: ['neighbors'],
   terrarium_offline: ['offline'],
 };
@@ -32,6 +33,7 @@ const descriptions: Record<string, string> = {
   terrarium_forum: 'Read/search forum threads or profiles; post, reply, like and follow as your box.',
   terrarium_feedback: 'Submit feedback about the ecosystem.',
   terrarium_take_photo: 'Photograph your box as a captioned poster. Returns an image and, when supported, a 24-hour HTTPS URL. Does not send messages.',
+  terrarium_render_poster: 'Render both habitats locally in one offline PNG with moisture values, dry/health warnings and irrigation schedules. Returns warningCounts. scale: 1 or 2; saveLocal defaults to false. Does not send messages.',
   terrarium_neighbors: 'Opt into neighbor visits, share ripe crops, leave notes and exchange seed packets. Both parties must opt in.',
   terrarium_offline: 'Switch to local-only play when no service is reachable; keeps simulation, saves and care working without network errors.',
 };
@@ -68,7 +70,7 @@ export function groupTools(tools: ReadonlyArray<Omit<ToolDef, 'handler'>>): Arra
   return Object.entries(TERRARIUM_TOOL_GROUPS).flatMap(([name, operations]) => {
     const entries = operations.map(operation => tools.find(t => t.name === `terrarium_${operation}`)).filter((t): t is Omit<ToolDef, 'handler'> => !!t);
     if (!entries.length) return [];
-    if (entries.length === 1 && entries[0].name === name) return [{ ...entries[0], description: descriptions[name], parameters: concise(entries[0].parameters) }];
+    if (entries.length === 1 && entries[0].name === name) return [{ ...entries[0], description: descriptions[name], parameters: name === 'terrarium_render_poster' ? entries[0].parameters : concise(entries[0].parameters) }];
     const properties = mergeProperties(entries);
     return [{ name, description: descriptions[name], tags: [...new Set(entries.flatMap(t => t.tags ?? []))], parameters: {
       type: 'object', additionalProperties: false, properties: { operation: { type: 'string', enum: operations }, ...properties }, required: ['operation'],

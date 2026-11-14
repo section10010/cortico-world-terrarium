@@ -860,6 +860,20 @@ function pick(language, table) {
   return merged;
 }
 
+// src/flight.ts
+var TERRARIUM_FLY_SPECIES = ["fruit_fly", "mosquito", "moth", "bee", "butterfly"];
+function isFlying(species) {
+  return TERRARIUM_FLY_SPECIES.includes(species);
+}
+
+// src/scene-adapters.ts
+function landScene(state) {
+  return { decorations: state.decorations, litter: state.litter, economy: state.economy ? { pots: state.economy.pots } : void 0, phase: state.phase, gridSize: capacity(state).size, facilities: state.facilities, eggs: state.eggs, nests: state.nests?.map((n) => ({ ...n, foodCapacity: n.depth * 20 })), food: state.food, webs: state.webs, seeds: state.seeds, items: state.items, soil: state.soil?.map((cell) => ({ ...cell, daylight: daylight(state, cell.x, cell.y) })), plants: state.plants.map((p) => ({ ...p, fruitReady: cropRounds(p) > (p.harvestRounds ?? 0), flower: flowerStage(p), seedHead: hasSeedHead(p) })), bugs: state.bugs.map((b) => ({ ...b, flying: isFlying(b.species) })) };
+}
+function waterScene(state) {
+  return { phase: state.phase, gridSize: capacity(state).size, facilities: state.facilities, oxygen: state.oxygen, cleanliness: state.cleanliness, plants: state.plants.map((p) => ({ ...p, flower: aquaticFlower(p) })), fish: state.fish, eggs: state.eggs, food: state.food };
+}
+
 // node_modules/.pnpm/terrarium-renderer@0.1.5/node_modules/terrarium-renderer/dist/canvas-polyfills.js
 function cornerRadii(radii) {
   const corner = (value) => typeof value === "number" ? [value, value] : [value.x ?? 0, value.y ?? 0];
@@ -3329,7 +3343,7 @@ function createWaterScene2(canvas) {
   const renderer = createWaterScene(canvas), handle = {
     painted: false,
     setState(state) {
-      const frame2 = { phase: state.phase, gridSize: capacity(state).size, facilities: state.facilities, oxygen: state.oxygen, cleanliness: state.cleanliness, plants: state.plants.map((p) => ({ ...p, flower: aquaticFlower(p) })), fish: state.fish, eggs: state.eggs, food: state.food };
+      const frame2 = waterScene(state);
       try {
         renderer.setState(frame2);
         if (!handle.painted) renderWaterFrame(canvas, frame2);
@@ -3349,16 +3363,7 @@ function createWaterReplayControls(container, language = "zh") {
   return createPlaybackControls(container, createWaterScene2, language);
 }
 
-// src/flight.ts
-var TERRARIUM_FLY_SPECIES = ["fruit_fly", "mosquito", "moth", "bee", "butterfly"];
-function isFlying(species) {
-  return TERRARIUM_FLY_SPECIES.includes(species);
-}
-
 // webui/scene.ts
-function landScene(state) {
-  return { decorations: state.decorations, litter: state.litter, economy: state.economy ? { pots: state.economy.pots } : void 0, phase: state.phase, gridSize: capacity(state).size, facilities: state.facilities, eggs: state.eggs, nests: state.nests?.map((n) => ({ ...n, foodCapacity: n.depth * 20 })), food: state.food, webs: state.webs, seeds: state.seeds, items: state.items, soil: state.soil?.map((cell) => ({ ...cell, daylight: daylight(state, cell.x, cell.y) })), plants: state.plants.map((p) => ({ ...p, fruitReady: cropRounds(p) > (p.harvestRounds ?? 0), flower: flowerStage(p), seedHead: hasSeedHead(p) })), bugs: state.bugs.map((b) => ({ ...b, flying: isFlying(b.species) })) };
-}
 function canvasProblem(canvas) {
   if (!canvas.getContext("2d")) return "Canvas has no 2D context";
   const box = canvas.getBoundingClientRect?.();

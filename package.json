@@ -62,28 +62,34 @@
     "dist/release.mjs",
     "dist/runner.mjs",
     "dist/migrate-flat.sh",
-    "docs"
+    "docs",
+    "dist/poster-scenes.js",
+    "dist/poster-scenes.d.ts",
+    "scripts/build-poster-scenes.mjs"
   ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "typecheck:webui": "tsc --noEmit -p tsconfig.web.json",
-    "build:webui": "esbuild webui/client.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/webui/0.9.3/client.js",
+    "build:webui": "node scripts/build-poster-scenes.mjs && esbuild webui/client.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/webui/0.9.3/client.js",
     "build:server": "tsx server/build.ts",
-    "build:admin": "esbuild server/admin.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/admin.mjs"
+    "build:admin": "esbuild server/admin.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/admin.mjs",
+    "build:poster": "node scripts/build-poster-scenes.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/ws": "^8.18.2",
     "cortico": "^0.2.1",
     "esbuild": "^0.28.2",
+    "jsdom": "^26.1.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   },
   "author": "zhiyuxl",
   "dependencies": {
-    "ws": "^8.22.0",
-    "terrarium-renderer": "^0.1.5"
+    "@napi-rs/canvas": "1.1.1",
+    "terrarium-renderer": "0.1.5",
+    "ws": "^8.22.0"
   }
 }

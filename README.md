@@ -13,6 +13,8 @@ A World with two independently claimed ecosystems, initially 5×5: land with pla
 
 [Server releases, atomic updates and rollback](docs/server-releases.md).
 
+本地双箱巡检（开发中）：`terrarium_render_poster({})` 离线生成一张双箱 PNG，包含湿度色带、整数水分、缺水/健康标记及最多五条灌溉排程。默认不写盘，文字回执带 `warningCounts`；`scale:2` 输出 4K，`saveLocal:true` 才另存本地。详见[本地海报说明](docs/local-posters.md)。
+
 
 0.8.9「照记影踪」：独立主题，不计入「新邻初见」三部曲。`terrarium_take_photo` 将已认领的地箱或水箱拍成 Material You PNG 海报，可配 120 字以内的文字。拍照前通过 WS 同步并核对状态；返回的图片附件可交给现有 QQ 工具发送，保留当时画面。需要支持 `/api/photos` 的新版独立服务端；无需修改 Cortico Core 或安装客户端绘图库。详见 [拍照协议](docs/photos.md)。
 

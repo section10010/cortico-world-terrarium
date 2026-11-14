@@ -2,6 +2,16 @@
 
 Versions marked unreleased were local development versions and were not published to npm.
 
+## Unreleased — 本地双箱巡检
+
+- Add `terrarium_render_poster`: one offline 1920×1080 PNG containing both habitats, or 3840×2160 with `scale:2`. The World settles and saves a single cloned snapshot locally, then renders outside its serial queue without syncing or reporting.
+- Read existing plant `dry` flags and strict `health <95`, deduplicate warnings by cell and return the same `warningCounts` in the text receipt. Seeds have no `dry`; land insect energy is not health.
+- Use moisture stops 0/15/30/45/60/80/100 and integer cell values, independent habitat dimensions and a footer with up to five existing irrigation schedules plus `+N`.
+- Dim unplanted soil readings without a badge; keep planted plots prominent. Identify water residents by species name or abbreviation, with shared-cell counts and separate warning corners.
+- Center water species labels within their cells. Overlay subtle grids and matching coordinates on both native scenes to relate residents to the diagnostic grids below.
+- Default to `saveLocal:false`; explicit saves use exclusive filenames under the World data directory's `posters/`. Keep server-side single-habitat photography available separately.
+- Share scene adapters with the WebUI and bundle the existing renderer's static drawing code with an optional soil-color compatibility change. Use local system fonts and `@napi-rs/canvas`; no online images or fonts.
+
 ## 0.9.3 — 离别
 
 服务器停服前的离线版本。地箱与水箱不再依赖排行榜服务即可完整游玩。

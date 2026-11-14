@@ -15,7 +15,7 @@ const FEATURE_TEXT: Record<OnlineFeature, string> = {
   forum: '论坛读写',
   neighbors: '邻里来访与赠种',
   feedback: '反馈提交',
-  photo: '海报渲染（需要服务端）',
+  photo: '服务端拍照海报（terrarium_take_photo）',
 };
 
 /**
@@ -53,7 +53,7 @@ export function offlineStatus(settings: OfflineSettings, nowMs: number) {
     since: settings.sinceMs === undefined ? undefined : new Date(settings.sinceMs).toISOString(),
     offlineHours: settings.enabled && settings.sinceMs !== undefined ? Math.round(Math.max(0, nowMs - settings.sinceMs) / 36_000) / 100 : 0,
     disabled: settings.enabled ? TERRARIUM_ONLINE_FEATURES.map(feature => ({ feature, text: FEATURE_TEXT[feature] })) : [],
-    stillWorks: ['模拟与存档', '全部照料工具', 'WebUI 面板', '规则与历史', '商人买卖', '播种与收获', '收藏与回放'],
+    stillWorks: ['模拟与存档', '全部照料工具', 'WebUI 面板', '规则与历史', '商人买卖', '播种与收获', '收藏与回放', '本地双箱巡检海报（terrarium_render_poster）'],
   };
 }
 
@@ -67,7 +67,7 @@ export function offlineAnswer(feature: OnlineFeature, tool: string) {
 
 export const TERRARIUM_OFFLINE_TOOL_DECL: Omit<ToolDef, 'handler'> = {
   name: 'terrarium_offline',
-  description: 'Switch between online and local-only play, defaulting to whatever the last choice was. action status reports the mode, the features it turns off and what still works; enable stops reports, announcements, rank alerts, leaderboard reads, forum, neighbor visits, feedback and photo rendering, and stops logging network warnings; disable restores them on the next check. Simulation, saves, care tools, merchant trades, the WebUI and local history keep working in both modes. The choice persists across restarts. Use it when the configured service is gone or the owner asks to stop contacting it.',
+  description: 'Switch between online and local-only play, defaulting to whatever the last choice was. action status reports the mode, the features it turns off and what still works; enable stops reports, announcements, rank alerts, leaderboard reads, forum, neighbor visits, feedback and server photo rendering, and stops logging network warnings; disable restores them on the next check. Simulation, saves, care tools, merchant trades, the WebUI, local history and terrarium_render_poster keep working in both modes. The choice persists across restarts. Use it when the configured service is gone or the owner asks to stop contacting it.',
   tags: ['read', 'write'],
   parameters: { type: 'object', additionalProperties: false, properties: { action: { type: 'string', enum: ['status', 'enable', 'disable'] } } },
 };

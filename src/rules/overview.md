@@ -4,4 +4,6 @@ terrarium_inspect 和面板返回 sync：本次运行的上报状态、传输方
 
 日常检查先用默认摘要。收藏标本、小时历史、捕食现场、分数曲线和完整回归报告不会自动附带；需要时分别调用 terrarium_collection、terrarium_records(operation=history) / terrarium_records(operation=water_history)、terrarium_records(operation=replay)、terrarium_records(operation=score_history) 或指定 section。工具回执 sync.lastError 最多显示 256 字符，截短时 errorTruncated:true；面板保留原错误。
 
+terrarium_render_poster({}) 在本地生成一张双箱巡检 PNG，支持离线模式。地箱按 soil.moisture 连续着色，每格右下角有整数读数；水滴读取植物已有 dry，心形为健康严格 <95，昆虫能量不算健康。两箱坐标各自读取当前容量。底部最多展示五条已有灌溉排程及 +N。回执 warningCounts 按格统计 dryCells、landLowHealthCells、waterLowHealthCells，与图上摘要一致；未认领状态见 habitats。默认只返回附件，saveLocal:true 才另存 terrarium/posters/，scale:2 输出 4K。服务端单箱拍照仍用 terrarium_take_photo。两个入口均不发送消息。
+
 新手剧情是观察站留下的六封来信，依次引导查看、照料、种植、放入动物、收藏、首次扩建。认领回执包含第一封信；savedLocally:true 表示本地已建好，同步 pending/error 不代表认领失败，后续会重试注册和上报；terrarium_manage(operation=progress) 读取当前章节，action:"guide" 在任务完成后读下一封，action:"skip" 永久跳过。操作回执的 guide 给出当前任务、ready 和下一步工具参数；guide.next 中的 step 可用于重试，未完成或旧 step 返回当前章、不报错。地、水箱分别提供对应说明。实际操作才记任务完成，提前完成的操作也有效；水箱的初始水草不算手动种植。剧情不奖励积分，不限制其他工具；可以按自己的节奏参与，不必主动联系主人，也不会因为剧情或升级额外唤醒模型。
