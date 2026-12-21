@@ -268,9 +268,11 @@ export class TerrariumWorld implements World {
       { ...TERRARIUM_TOOL_DECLS[TERRARIUM_TOOL_DECLS.length - 1], handler: async args => this.serial(async () => {
         if (typeof args.paused !== 'boolean') throw new Error('paused must be a boolean');
         const habitat = this.habitat(args.habitat ?? 'land');
-        await this.update();
+        // A second clock read after the async update can put the pause past the saved simulation time.
+        const nowMs = this.now();
+        await this.update(nowMs);
         const state = habitat === 'land' ? this.current() : this.currentWater();
-        const frozenMs = args.paused ? (pauseHabitat(state, this.now()), 0) : resumeHabitat(state, this.now());
+        const frozenMs = args.paused ? (pauseHabitat(state, nowMs), 0) : resumeHabitat(state, nowMs);
         if (habitat === 'land') await this.persist(); else await this.persistWater();
         return JSON.stringify({ habitat, paused: args.paused, ...(frozenMs ? { frozenHours: Math.round(frozenMs / 36_000) / 100 } : {}) });
       }) },

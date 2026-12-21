@@ -4,12 +4,48 @@ import { join } from 'node:path';
 import type { ToolCallContext, WorldHost } from 'cortico/core/types.ts';
 import { expect, it } from 'vitest';
 import { TERRARIUM_DEFAULTS } from '../src/config.ts';
+import { newAquarium } from '../src/aquarium.ts';
 import { loadState, advance, dropLandFood, newState, saveState, type TerrariumState } from '../src/state.ts';
 import { TerrariumWorld } from '../src/world.ts';
 
 const HOUR = 3_600_000;
 const TZ = 'Asia/Shanghai';
 const start = Date.parse('2026-06-01T04:00:00Z');
+
+it('reopens both paused habitats when the clock advances during each save', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'terrarium-pause-clock-'));
+  const stateFile = join(dir, 'land', 'state.json');
+  const waterStateFile = join(dir, 'water', 'state.json');
+  let now = start;
+  const options = {
+    cfg: { ...TERRARIUM_DEFAULTS, leaderboardUrl: '' }, timezone: TZ,
+    stateFile, waterStateFile, now: () => now++,
+  };
+  const host = { log: { warn() {} }, async pushEvent(event: unknown) { return event; } } as unknown as WorldHost;
+  const world = new TerrariumWorld(options);
+  const reopened = new TerrariumWorld(options);
+  try {
+    await saveState(stateFile, newState(start));
+    await saveState(waterStateFile, newAquarium(start));
+    await world.start(host);
+    const manage = world.tools().find(tool => tool.name === 'terrarium_manage')!;
+    for (const habitat of ['land', 'water']) {
+      await manage.handler({ operation: 'pause', habitat, paused: true }, {} as ToolCallContext);
+    }
+    await world.stop();
+    now += HOUR;
+    await reopened.start(host);
+    const inspect = reopened.tools().find(tool => tool.name === 'terrarium_inspect')!;
+    for (const habitat of ['land', 'water']) {
+      const result = await inspect.handler({ habitat }, {} as ToolCallContext);
+      expect(JSON.parse(String(result))).toMatchObject({ paused: true, frozenHours: 1 });
+    }
+  } finally {
+    await world.stop();
+    await reopened.stop();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 it('freezes a box for the whole absence and resumes without catching up', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'terrarium-pause-'));
